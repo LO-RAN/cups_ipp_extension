@@ -33,3 +33,6 @@ venv/
 build/
 *.egg-info/
 __pycache__/
+
+# Claude Code
+.claude/
