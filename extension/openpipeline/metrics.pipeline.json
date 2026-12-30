@@ -1,0 +1,330 @@
+{
+  "metadataList": [],
+  "customId": "extension.cups_ipp-metrics",
+  "displayName": "CUPS IPP",
+  "processing": {
+    "processors": []
+  },
+  "smartscapeNodeExtraction": {
+    "processors": [
+      {
+        "id": "EXT_CUPS_SERVER_metrics_enrichment",
+        "type": "smartscapeNode",
+        "matcher": "matchesValue(metric.key, \"cups.*\") and isNotNull(cups.server)",
+        "description": "Attach metrics to EXT_CUPS_SERVER node",
+        "enabled": true,
+        "smartscapeNode": {
+          "nodeType": "EXT_CUPS_SERVER",
+          "nodeIdFieldName": "dt.smartscape.cups_server",
+          "idComponents": [
+            {
+              "idComponent": "server",
+              "referencedFieldName": "cups.server"
+            }
+          ],
+          "extractNode": false
+        }
+      },
+      {
+        "id": "EXT_CUPS_PRINTER_metrics_enrichment",
+        "type": "smartscapeNode",
+        "matcher": "matchesValue(metric.key, \"cups.printer.*\") and isNotNull(cups.server) and isNotNull(cups.printer)",
+        "description": "Attach metrics to EXT_CUPS_PRINTER node",
+        "enabled": true,
+        "smartscapeNode": {
+          "nodeType": "EXT_CUPS_PRINTER",
+          "nodeIdFieldName": "dt.smartscape.cups_printer",
+          "idComponents": [
+            {
+              "idComponent": "server",
+              "referencedFieldName": "cups.server"
+            },
+            {
+              "idComponent": "printer",
+              "referencedFieldName": "cups.printer"
+            }
+          ],
+          "extractNode": false
+        }
+      },
+      {
+        "id": "EXT_CUPS_SERVER_metrics_extraction",
+        "type": "smartscapeNode",
+        "matcher": "matchesValue(metric.key, \"cups.server.info\") and isNotNull(cups.server)",
+        "description": "Extract node for EXT_CUPS_SERVER",
+        "enabled": true,
+        "smartscapeNode": {
+          "nodeType": "EXT_CUPS_SERVER",
+          "nodeIdFieldName": "dt.smartscape.cups_server",
+          "idComponents": [
+            {
+              "idComponent": "server",
+              "referencedFieldName": "cups.server"
+            }
+          ],
+          "extractNode": true,
+          "nodeName": {
+            "type": "field",
+            "field": {
+              "sourceFieldName": "cups.server",
+              "defaultValue": "CUPS server"
+            }
+          },
+          "fieldsToExtract": [
+            {
+              "fieldName": "id_classic",
+              "referencedFieldName": "dt.entity.cups:server"
+            },
+            {
+              "fieldName": "dt.security_context",
+              "referencedFieldName": "dt.security_context"
+            },
+            {
+              "fieldName": "dt.cost.product",
+              "referencedFieldName": "dt.cost.product"
+            },
+            {
+              "fieldName": "dt.cost.costcenter",
+              "referencedFieldName": "dt.cost.costcenter"
+            },
+            {
+              "fieldName": "cups.server",
+              "referencedFieldName": "cups.server"
+            },
+            {
+              "fieldName": "ipp.server.host",
+              "referencedFieldName": "ipp.server.host"
+            },
+            {
+              "fieldName": "ipp.server.port",
+              "referencedFieldName": "ipp.server.port"
+            },
+            {
+              "fieldName": "ipp.server.cups-version",
+              "referencedFieldName": "ipp.server.cups-version"
+            },
+            {
+              "fieldName": "ipp.server.ipp-versions-supported",
+              "referencedFieldName": "ipp.server.ipp-versions-supported"
+            },
+            {
+              "fieldName": "ipp.server.ipp-features-supported",
+              "referencedFieldName": "ipp.server.ipp-features-supported"
+            },
+            {
+              "fieldName": "ipp.server.charset-configured",
+              "referencedFieldName": "ipp.server.charset-configured"
+            },
+            {
+              "fieldName": "ipp.server.charset-supported",
+              "referencedFieldName": "ipp.server.charset-supported"
+            },
+            {
+              "fieldName": "ipp.server.natural-language-configured",
+              "referencedFieldName": "ipp.server.natural-language-configured"
+            },
+            {
+              "fieldName": "ipp.server.generated-natural-language-supported",
+              "referencedFieldName": "ipp.server.generated-natural-language-supported"
+            },
+            {
+              "fieldName": "ipp.server.uri-security-supported",
+              "referencedFieldName": "ipp.server.uri-security-supported"
+            },
+            {
+              "fieldName": "ipp.server.uri-authentication-supported",
+              "referencedFieldName": "ipp.server.uri-authentication-supported"
+            },
+            {
+              "fieldName": "ipp.server.document-format-supported",
+              "referencedFieldName": "ipp.server.document-format-supported"
+            },
+            {
+              "referencedFieldName": "primary_tags.",
+              "strategy": "startsWith"
+            }
+          ],
+          "staticEdgesToExtract": []
+        }
+      },
+      {
+        "id": "EXT_CUPS_PRINTER_metrics_extraction",
+        "type": "smartscapeNode",
+        "matcher": "matchesValue(metric.key, \"cups.printer.info\") and isNotNull(cups.server) and isNotNull(cups.printer)",
+        "description": "Extract node for EXT_CUPS_PRINTER",
+        "enabled": true,
+        "smartscapeNode": {
+          "nodeType": "EXT_CUPS_PRINTER",
+          "nodeIdFieldName": "dt.smartscape.cups_printer",
+          "idComponents": [
+            {
+              "idComponent": "server",
+              "referencedFieldName": "cups.server"
+            },
+            {
+              "idComponent": "printer",
+              "referencedFieldName": "cups.printer"
+            }
+          ],
+          "extractNode": true,
+          "nodeName": {
+            "type": "field",
+            "field": {
+              "sourceFieldName": "cups.printer",
+              "defaultValue": "CUPS printer"
+            }
+          },
+          "fieldsToExtract": [
+            {
+              "fieldName": "id_classic",
+              "referencedFieldName": "dt.entity.cups:printer"
+            },
+            {
+              "fieldName": "dt.security_context",
+              "referencedFieldName": "dt.security_context"
+            },
+            {
+              "fieldName": "dt.cost.product",
+              "referencedFieldName": "dt.cost.product"
+            },
+            {
+              "fieldName": "dt.cost.costcenter",
+              "referencedFieldName": "dt.cost.costcenter"
+            },
+            {
+              "fieldName": "cups.server",
+              "referencedFieldName": "cups.server"
+            },
+            {
+              "fieldName": "cups.printer",
+              "referencedFieldName": "cups.printer"
+            },
+            {
+              "fieldName": "ipp.printer.printer-info",
+              "referencedFieldName": "ipp.printer.printer-info"
+            },
+            {
+              "fieldName": "ipp.printer.printer-location",
+              "referencedFieldName": "ipp.printer.printer-location"
+            },
+            {
+              "fieldName": "ipp.printer.printer-make-and-model",
+              "referencedFieldName": "ipp.printer.printer-make-and-model"
+            },
+            {
+              "fieldName": "ipp.printer.printer-type",
+              "referencedFieldName": "ipp.printer.printer-type"
+            },
+            {
+              "fieldName": "ipp.printer.printer-is-shared",
+              "referencedFieldName": "ipp.printer.printer-is-shared"
+            },
+            {
+              "fieldName": "ipp.printer.printer-uuid",
+              "referencedFieldName": "ipp.printer.printer-uuid"
+            },
+            {
+              "fieldName": "ipp.printer.printer-geo-location",
+              "referencedFieldName": "ipp.printer.printer-geo-location"
+            },
+            {
+              "fieldName": "ipp.printer.geo.latitude",
+              "referencedFieldName": "ipp.printer.geo.latitude"
+            },
+            {
+              "fieldName": "ipp.printer.geo.longitude",
+              "referencedFieldName": "ipp.printer.geo.longitude"
+            },
+            {
+              "fieldName": "ipp.printer.printer-organization",
+              "referencedFieldName": "ipp.printer.printer-organization"
+            },
+            {
+              "fieldName": "ipp.printer.printer-more-info",
+              "referencedFieldName": "ipp.printer.printer-more-info"
+            },
+            {
+              "fieldName": "ipp.printer.printer-device-id",
+              "referencedFieldName": "ipp.printer.printer-device-id"
+            },
+            {
+              "fieldName": "ipp.printer.printer-kind",
+              "referencedFieldName": "ipp.printer.printer-kind"
+            },
+            {
+              "fieldName": "ipp.printer.printer-error-policy",
+              "referencedFieldName": "ipp.printer.printer-error-policy"
+            },
+            {
+              "fieldName": "ipp.printer.color-supported",
+              "referencedFieldName": "ipp.printer.color-supported"
+            },
+            {
+              "fieldName": "ipp.printer.pages-per-minute",
+              "referencedFieldName": "ipp.printer.pages-per-minute"
+            },
+            {
+              "fieldName": "ipp.printer.pages-per-minute-color",
+              "referencedFieldName": "ipp.printer.pages-per-minute-color"
+            },
+            {
+              "fieldName": "ipp.printer.sides-supported",
+              "referencedFieldName": "ipp.printer.sides-supported"
+            },
+            {
+              "fieldName": "ipp.printer.print-color-mode-supported",
+              "referencedFieldName": "ipp.printer.print-color-mode-supported"
+            },
+            {
+              "fieldName": "ipp.printer.media-default",
+              "referencedFieldName": "ipp.printer.media-default"
+            },
+            {
+              "fieldName": "ipp.printer.media-supported",
+              "referencedFieldName": "ipp.printer.media-supported"
+            },
+            {
+              "fieldName": "ipp.printer.printer-resolution-default",
+              "referencedFieldName": "ipp.printer.printer-resolution-default"
+            },
+            {
+              "fieldName": "ipp.printer.document-format-supported",
+              "referencedFieldName": "ipp.printer.document-format-supported"
+            },
+            {
+              "fieldName": "ipp.printer.ipp-versions-supported",
+              "referencedFieldName": "ipp.printer.ipp-versions-supported"
+            },
+            {
+              "fieldName": "ipp.printer.ipp-features-supported",
+              "referencedFieldName": "ipp.printer.ipp-features-supported"
+            },
+            {
+              "referencedFieldName": "primary_tags.",
+              "strategy": "startsWith"
+            }
+          ],
+          "staticEdgesToExtract": []
+        }
+      }
+    ]
+  },
+  "smartscapeEdgeExtraction": {
+    "processors": [
+      {
+        "id": "cups-printer-belongs-to-server",
+        "description": "A printer belongs to the CUPS server that hosts it.",
+        "type": "smartscapeEdge",
+        "enabled": true,
+        "matcher": "matchesValue(metric.key, \"cups.printer.*\") and isNotNull(cups.server) and isNotNull(cups.printer)",
+        "smartscapeEdge": {
+          "sourceType": "EXT_CUPS_PRINTER",
+          "sourceIdFieldName": "dt.smartscape.cups_printer",
+          "edgeType": "belongs_to",
+          "targetType": "EXT_CUPS_SERVER",
+          "targetIdFieldName": "dt.smartscape.cups_server"
+        }
+      }
+    ]
+  }
+}

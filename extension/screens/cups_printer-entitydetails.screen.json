@@ -1,0 +1,267 @@
+{
+  "version": "1.4.3",
+  "type": "EntityDetailsDefinition",
+  "target": {
+    "app": "*",
+    "nodeType": "EXT_CUPS_PRINTER"
+  },
+  "conditionContext": {
+    "query": [
+      "timeseries metric=count(`cups.printer.state`, scalar: true), nonempty: true, from:now()-30d, filter: {`dt.smartscape.cups_printer` == toSmartscapeId($(entityId))} | fields metricAvailable.cups_printer_state=isNotNull(metric)",
+      "timeseries metric=count(`cups.printer.marker_level`, scalar: true), nonempty: true, from:now()-30d, filter: {`dt.smartscape.cups_printer` == toSmartscapeId($(entityId))} | fields metricAvailable.cups_printer_marker_level=isNotNull(metric)",
+      "timeseries metric=count(`cups.printer.jobs`, scalar: true), nonempty: true, from:now()-30d, filter: {`dt.smartscape.cups_printer` == toSmartscapeId($(entityId))} | fields metricAvailable.cups_printer_jobs=isNotNull(metric)"
+    ],
+    "resultFields": [
+      "metricAvailable.cups_printer_state",
+      "metricAvailable.cups_printer_marker_level",
+      "metricAvailable.cups_printer_jobs"
+    ]
+  },
+  "content": {
+    "type": "details",
+    "id": "cups_printer-details",
+    "content": {
+      "type": "tabs",
+      "items": [
+        {
+          "type": "tab",
+          "id": "overview",
+          "title": "Overview",
+          "content": [
+            {
+              "type": "vertical-layout",
+              "items": [
+                {
+                  "type": "dql-table",
+                  "id": "printer-server-table",
+                  "cardTitle": "Servers managing this printer",
+                  "dqlQuery": {
+                    "idField": "id",
+                    "query": "smartscapeNodes EXT_CUPS_PRINTER | filter id == toSmartscapeId($(entityId)) | traverse \"belongs_to\", \"EXT_CUPS_SERVER\""
+                  },
+                  "columns": [
+                    {
+                      "id": "cups.server",
+                      "field": "cups.server",
+                      "displayName": "CUPS server",
+                      "type": "text",
+                      "widthType": "auto",
+                      "sortable": true,
+                      "defaultColumn": true
+                    }
+                  ]
+                },
+                {
+                  "type": "chart-group",
+                  "id": "overview-sv",
+                  "charts": [
+                    {
+                      "id": "sv-0",
+                      "displayName": "State (3 idle, 4 processing, 5 stopped)",
+                      "dqlQuery": "timeseries s=avg(`cups.printer.state`), filter: {`dt.smartscape.cups_printer` == toSmartscapeId($(entityId))}| fieldsAdd value.A = arrayLast(s)",
+                      "visualization": {
+                        "type": "SINGLE_VALUE"
+                      }
+                    },
+                    {
+                      "id": "sv-1",
+                      "displayName": "Accepting jobs",
+                      "dqlQuery": "timeseries a=min(`cups.printer.accepting_jobs`), filter: {`dt.smartscape.cups_printer` == toSmartscapeId($(entityId))}",
+                      "visualization": {
+                        "type": "SINGLE_VALUE"
+                      }
+                    },
+                    {
+                      "id": "sv-2",
+                      "displayName": "Queued jobs",
+                      "dqlQuery": "timeseries q=max(`cups.printer.queued_jobs`), filter: {`dt.smartscape.cups_printer` == toSmartscapeId($(entityId))}",
+                      "visualization": {
+                        "type": "SINGLE_VALUE"
+                      }
+                    },
+                    {
+                      "id": "sv-3",
+                      "displayName": "Oldest pending job",
+                      "dqlQuery": "timeseries age=max(`cups.printer.oldest_pending_job_age`), filter: {`dt.smartscape.cups_printer` == toSmartscapeId($(entityId))}",
+                      "visualization": {
+                        "type": "SINGLE_VALUE",
+                        "metric": {
+                          "overrideUnit": "units.time.second"
+                        }
+                      }
+                    }
+                  ],
+                  "defaultVisibleChartsNumber": 4,
+                  "mode": "COMPACT"
+                },
+                {
+                  "type": "chart-group",
+                  "id": "overview-charts",
+                  "charts": [
+                    {
+                      "id": "c-0",
+                      "displayName": "Printer state",
+                      "dqlQuery": "timeseries state=max(`cups.printer.state`), filter: {`dt.smartscape.cups_printer` == toSmartscapeId($(entityId))}",
+                      "visualization": {
+                        "type": "TIMESERIES_CHART"
+                      }
+                    },
+                    {
+                      "id": "c-1",
+                      "displayName": "Queued jobs",
+                      "dqlQuery": "timeseries queued=max(`cups.printer.queued_jobs`), filter: {`dt.smartscape.cups_printer` == toSmartscapeId($(entityId))}",
+                      "visualization": {
+                        "type": "TIMESERIES_CHART",
+                        "metrics": {
+                          "queued": {
+                            "seriesType": "bar"
+                          }
+                        }
+                      }
+                    },
+                    {
+                      "id": "c-2",
+                      "displayName": "Oldest pending job age",
+                      "dqlQuery": "timeseries age=max(`cups.printer.oldest_pending_job_age`), filter: {`dt.smartscape.cups_printer` == toSmartscapeId($(entityId))}",
+                      "visualization": {
+                        "type": "TIMESERIES_CHART",
+                        "metrics": {
+                          "age": {
+                            "overrideUnit": "units.time.second"
+                          }
+                        }
+                      }
+                    },
+                    {
+                      "id": "c-3",
+                      "displayName": "Errors and warnings",
+                      "dqlQuery": "timeseries errors=max(`cups.printer.errors`), warnings=max(`cups.printer.warnings`), filter: {`dt.smartscape.cups_printer` == toSmartscapeId($(entityId))}",
+                      "visualization": {
+                        "type": "TIMESERIES_CHART"
+                      }
+                    }
+                  ],
+                  "defaultVisibleChartsNumber": 4,
+                  "mode": "NORMAL",
+                  "searchEnabled": true
+                }
+              ]
+            }
+          ],
+          "conditions": [
+            {
+              "type": "dql-variable",
+              "variable": "metricAvailable.cups_printer_state",
+              "value": true
+            }
+          ]
+        },
+        {
+          "type": "tab",
+          "id": "jobs",
+          "title": "Jobs",
+          "content": [
+            {
+              "type": "vertical-layout",
+              "items": [
+                {
+                  "type": "chart-group",
+                  "id": "jobs-charts",
+                  "charts": [
+                    {
+                      "id": "j-0",
+                      "displayName": "Jobs by state",
+                      "dqlQuery": "timeseries jobs=max(`cups.printer.jobs`), filter: {`dt.smartscape.cups_printer` == toSmartscapeId($(entityId))}, by:{cups.job_state}",
+                      "visualization": {
+                        "type": "TIMESERIES_CHART",
+                        "metrics": {
+                          "jobs": {
+                            "seriesType": "bar"
+                          }
+                        },
+                        "globalProperties": {
+                          "hideLegend": false
+                        }
+                      }
+                    }
+                  ],
+                  "defaultVisibleChartsNumber": 1,
+                  "mode": "NORMAL",
+                  "searchEnabled": true
+                }
+              ]
+            }
+          ],
+          "conditions": [
+            {
+              "type": "dql-variable",
+              "variable": "metricAvailable.cups_printer_jobs",
+              "value": true
+            }
+          ]
+        },
+        {
+          "type": "tab",
+          "id": "supplies",
+          "title": "Supplies",
+          "content": [
+            {
+              "type": "vertical-layout",
+              "items": [
+                {
+                  "type": "chart-group",
+                  "id": "supplies-charts",
+                  "charts": [
+                    {
+                      "id": "m-0",
+                      "displayName": "Marker (supply) level",
+                      "dqlQuery": "timeseries level=min(`cups.printer.marker_level`), filter: {`dt.smartscape.cups_printer` == toSmartscapeId($(entityId))}, by:{cups.marker}",
+                      "visualization": {
+                        "type": "TIMESERIES_CHART",
+                        "metrics": {
+                          "level": {
+                            "overrideUnit": "units.percent"
+                          }
+                        },
+                        "globalProperties": {
+                          "hideLegend": false
+                        }
+                      }
+                    }
+                  ],
+                  "defaultVisibleChartsNumber": 1,
+                  "mode": "NORMAL",
+                  "searchEnabled": true
+                }
+              ]
+            }
+          ],
+          "conditions": [
+            {
+              "type": "dql-variable",
+              "variable": "metricAvailable.cups_printer_marker_level",
+              "value": true
+            }
+          ]
+        },
+        {
+          "type": "tab",
+          "id": "cups-printer-properties",
+          "title": "Properties",
+          "content": [
+            {
+              "type": "vertical-layout",
+              "items": [
+                {
+                  "type": "metadata",
+                  "id": "cups-printer-properties",
+                  "dqlQuery": "smartscapeNodes EXT_CUPS_PRINTER | filter id == toSmartscapeId($(entityId)) | fieldsFlatten references | fieldsRemove id, lifetime, type, references"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

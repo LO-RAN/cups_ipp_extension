@@ -1,0 +1,230 @@
+name: custom:cups-ipp
+version: 0.0.28
+minDynatraceVersion: 1.348.0
+author:
+  name: laurent.izac@dynatrace.com
+
+python:
+  runtime:
+    module: cups_ipp
+    version:
+      min: "3.10"
+  activation:
+    local:
+      path: activationSchema.json
+    remote:
+      path: activationSchema.json
+
+topology:
+  types:
+    - name: cups:server
+      displayName: CUPS server
+      enabled: true
+      rules:
+        - idPattern: cups_server_{cups.server}
+          instanceNamePattern: "{cups.server}"
+          iconPattern: printing
+          sources:
+            - sourceType: Metrics
+              condition: $prefix(cups.)
+          attributes:
+            - key: cups_server_name
+              displayName: Server
+              pattern: "{cups.server}"
+    - name: cups:printer
+      displayName: CUPS printer
+      enabled: true
+      rules:
+        - idPattern: cups_printer_{cups.server}_{cups.printer}
+          instanceNamePattern: "{cups.printer}"
+          iconPattern: printing
+          sources:
+            - sourceType: Metrics
+              condition: $prefix(cups.printer)
+          attributes:
+            - key: cups_printer_name
+              displayName: Printer
+              pattern: "{cups.printer}"
+            - key: cups_printer_server
+              displayName: Server
+              pattern: "{cups.server}"
+  relationships:
+    - fromType: cups:printer
+      typeOfRelation: CHILD_OF
+      toType: cups:server
+      sources:
+        - sourceType: Metrics
+          condition: $prefix(cups.printer)
+
+alertTemplates:
+  - title: "CUPS printer stopped"
+    description: "A CUPS printer is in the stopped state (disabled or faulted)."
+    executionSettings:
+      queryOffset: 2
+    analyzer:
+      name: dt.statistics.ui.anomaly_detection.StaticThresholdAnomalyDetectionAnalyzer
+      input:
+        query: 'timeseries stopped=max(`cups.printer.stopped`), by:{dt.smartscape.cups_printer, cups.server, cups.printer}'
+        threshold: 0
+        alertCondition: 'ABOVE'
+        alertOnMissingData: false
+        violatingSamples: 3
+        slidingWindow: 5
+        dealertingSamples: 3
+    eventTemplate:
+      dt.source_entity: "{dims:dt.smartscape.cups_printer}"
+      event.type: AVAILABILITY_EVENT
+      event.name: "CUPS printer stopped"
+      event.description: "Printer {dims:cups.printer} on CUPS server {dims:cups.server} has been stopped for several minutes."
+  - title: "CUPS print queue stuck"
+    description: "The oldest pending job has been waiting longer than 15 minutes."
+    executionSettings:
+      queryOffset: 2
+    analyzer:
+      name: dt.statistics.ui.anomaly_detection.StaticThresholdAnomalyDetectionAnalyzer
+      input:
+        query: 'timeseries age=max(`cups.printer.oldest_pending_job_age`), by:{dt.smartscape.cups_printer, cups.server, cups.printer}'
+        threshold: 900
+        alertCondition: 'ABOVE'
+        alertOnMissingData: false
+        violatingSamples: 3
+        slidingWindow: 5
+        dealertingSamples: 3
+    eventTemplate:
+      dt.source_entity: "{dims:dt.smartscape.cups_printer}"
+      event.type: RESOURCE_CONTENTION_EVENT
+      event.name: "CUPS print queue stuck"
+      event.description: "Oldest pending job on {dims:cups.printer} ({dims:cups.server}) has waited more than 15 minutes."
+  - title: "CUPS server unreachable"
+    description: "The CUPS IPP endpoint is not answering."
+    executionSettings:
+      queryOffset: 2
+    analyzer:
+      name: dt.statistics.ui.anomaly_detection.StaticThresholdAnomalyDetectionAnalyzer
+      input:
+        query: 'timeseries up=min(`cups.server.up`), by:{dt.smartscape.cups_server, cups.server}'
+        threshold: 1
+        alertCondition: 'BELOW'
+        alertOnMissingData: true
+        violatingSamples: 3
+        slidingWindow: 5
+        dealertingSamples: 3
+    eventTemplate:
+      dt.source_entity: "{dims:dt.smartscape.cups_server}"
+      event.type: AVAILABILITY_EVENT
+      event.name: "CUPS server unreachable"
+      event.description: "CUPS server {dims:cups.server} did not answer IPP requests."
+
+metrics:
+  - key: cups.server.up
+    metadata:
+      displayName: CUPS server reachable
+      description: 1 if the IPP endpoint answered, 0 otherwise
+      unit: Count
+      sourceEntityType: cups:server
+  - key: cups.server.info
+    metadata:
+      displayName: CUPS server properties
+      description: Always 1. Carries the server's IPP attributes as ipp.server.* dimensions
+      unit: Count
+      sourceEntityType: cups:server
+  - key: cups.server.response_time
+    metadata:
+      displayName: CUPS server response time
+      description: Time for the printer and job queries
+      unit: MilliSecond
+      sourceEntityType: cups:server
+  - key: cups.server.printers
+    metadata:
+      displayName: CUPS printers
+      unit: Count
+      sourceEntityType: cups:server
+  - key: cups.server.jobs.active
+    metadata:
+      displayName: CUPS active jobs
+      description: Jobs not yet completed
+      unit: Count
+      sourceEntityType: cups:server
+  - key: cups.printer.info
+    metadata:
+      displayName: CUPS printer properties
+      description: Always 1. Carries static IPP printer attributes (see cups_ipp/attributes.py) as ipp.printer.* dimensions
+      unit: Count
+      sourceEntityType: cups:printer
+  - key: cups.printer.state
+    metadata:
+      displayName: Printer state
+      description: IPP printer-state (3 idle, 4 processing, 5 stopped)
+      unit: Count
+      sourceEntityType: cups:printer
+  - key: cups.printer.stopped
+    metadata:
+      displayName: Printer stopped
+      unit: Count
+      sourceEntityType: cups:printer
+  - key: cups.printer.accepting_jobs
+    metadata:
+      displayName: Printer accepting jobs
+      unit: Count
+      sourceEntityType: cups:printer
+  - key: cups.printer.queued_jobs
+    metadata:
+      displayName: Printer queued jobs
+      unit: Count
+      sourceEntityType: cups:printer
+  - key: cups.printer.jobs
+    metadata:
+      displayName: Printer jobs by state
+      unit: Count
+      sourceEntityType: cups:printer
+  - key: cups.printer.oldest_pending_job_age
+    metadata:
+      displayName: Oldest pending job age
+      unit: Second
+      sourceEntityType: cups:printer
+  - key: cups.printer.errors
+    metadata:
+      displayName: Printer has error reason
+      description: 1 if printer-state-reasons contains an *-error keyword
+      unit: Count
+      sourceEntityType: cups:printer
+  - key: cups.printer.warnings
+    metadata:
+      displayName: Printer has warning reason
+      unit: Count
+      sourceEntityType: cups:printer
+  - key: cups.printer.marker_level
+    metadata:
+      displayName: Marker (supply) level
+      unit: Percent
+      sourceEntityType: cups:printer
+
+dashboards:
+  - path: dashboards/overview_dashboard.json
+
+
+documents:
+  screens:
+    - path: screens/category-inventory.screen.json
+    - path: screens/extension-inventory.screen.json
+    - path: screens/cups_server-inventory.screen.json
+    - path: screens/cups_printer-inventory.screen.json
+    - path: screens/cups_server-entitydetails.screen.json
+    - path: screens/cups_printer-entitydetails.screen.json
+  dashboards:
+    - displayName: CUPS IPP Metrics Overview
+      path: documents/cups_ipp_metrics_overview.dashboard.json
+
+# Smartscape on Grail: nodes EXT_CUPS_SERVER / EXT_CUPS_PRINTER and a belongs_to edge are
+# extracted from the metrics by OpenPipeline. The classic topology: section above is kept.
+# Node matchers depend on the metric-key prefixes (cups.printer.*) and the cups.server /
+# cups.printer dimensions: renaming them detaches metrics from their nodes.
+openpipeline:
+  sources:
+    - displayName: CUPS IPP
+      sourcePath: openpipeline/metrics.source.json
+      configScope: metrics
+  pipelines:
+    - displayName: CUPS IPP
+      pipelinePath: openpipeline/metrics.pipeline.json
+      configScope: metrics

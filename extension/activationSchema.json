@@ -1,0 +1,137 @@
+{
+  "types": {
+    "dynatrace.datasource.python:cups-ipp-server": {
+      "displayName": "CUPS server",
+      "type": "object",
+      "summaryPattern": "{host}:{port}",
+      "properties": {
+        "host": {
+          "displayName": "Host",
+          "type": "text",
+          "nullable": false,
+          "default": "",
+          "maxLength": 255
+        },
+        "port": {
+          "displayName": "IPP port",
+          "type": "integer",
+          "nullable": false,
+          "default": 631,
+          "minValue": 1,
+          "maxValue": 65535
+        },
+        "name": {
+          "displayName": "Display name (optional)",
+          "type": "text",
+          "nullable": true,
+          "maxLength": 255
+        },
+        "tls": {
+          "displayName": "Use TLS (HTTPS)",
+          "type": "boolean",
+          "nullable": false,
+          "default": false
+        },
+        "verify_tls": {
+          "displayName": "Verify TLS certificate",
+          "type": "boolean",
+          "nullable": false,
+          "default": true
+        },
+        "username": {
+          "displayName": "Username (optional)",
+          "type": "text",
+          "nullable": true,
+          "maxLength": 255
+        },
+        "password": {
+          "displayName": "Password",
+          "type": "secret",
+          "nullable": true
+        },
+        "timeout": {
+          "displayName": "Timeout (seconds)",
+          "type": "integer",
+          "nullable": false,
+          "default": 10,
+          "minValue": 1,
+          "maxValue": 120
+        },
+        "max_jobs": {
+          "displayName": "Max jobs to read",
+          "type": "integer",
+          "nullable": false,
+          "default": 5000,
+          "minValue": 1,
+          "maxValue": 100000
+        }
+      }
+    },
+    "pythonRemote": {
+      "type": "object",
+      "properties": {
+        "servers": {
+          "displayName": "CUPS servers",
+          "type": "list",
+          "items": {
+            "type": {
+              "$ref": "#/types/dynatrace.datasource.python:cups-ipp-server"
+            }
+          },
+          "nullable": false,
+          "minItems": 1,
+          "maxItems": 100,
+          "metaData": {
+            "addItemButton": "Add CUPS server"
+          }
+        }
+      }
+    },
+    "pythonLocal": {
+      "type": "object",
+      "properties": {
+        "servers": {
+          "displayName": "CUPS servers",
+          "type": "list",
+          "items": {
+            "type": {
+              "$ref": "#/types/dynatrace.datasource.python:cups-ipp-server"
+            }
+          },
+          "nullable": false,
+          "minItems": 1,
+          "maxItems": 100,
+          "metaData": {
+            "addItemButton": "Add CUPS server"
+          }
+        }
+      }
+    }
+  },
+  "dynatrace": "1",
+  "description": "CUPS print server monitoring via IPP",
+  "schemaId": "python-extension.activation",
+  "displayName": "CUPS IPP monitoring",
+  "ownerProductManagement": "dynatrace",
+  "multiObject": false,
+  "properties": {
+    "pythonLocal": {
+      "displayName": "Python Local Extension",
+      "type": {
+        "$ref": "#/types/pythonLocal"
+      }
+    },
+    "pythonRemote": {
+      "displayName": "Python Remote Extension",
+      "type": {
+        "$ref": "#/types/pythonRemote"
+      }
+    }
+  },
+  "maturity": "GENERAL_AVAILABILITY",
+  "allowedScopes": [
+    "host",
+    "hostGroup",
+    "tenant"
+  ]
+}

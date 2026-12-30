@@ -1,0 +1,785 @@
+{
+    "version": 22,
+    "variables": [
+        {
+            "version": 3,
+            "key": "cups_server",
+            "name": "cups.server",
+            "type": "query",
+            "visible": true,
+            "editable": true,
+            "input": "smartscapeNodes \"EXT_CUPS_SERVER\"\n| fields cups.server",
+            "multiple": true,
+            "defaultValue": [
+                "3420b2ac-f1cf-4b24-b62d-61ba1ba8ed05*"
+            ]
+        }
+    ],
+    "tiles": {
+        "1": {
+            "type": "markdown",
+            "content": "## CUPS IPP overview\nHealth, queues and supplies of the CUPS print servers. [Configure](/ui/apps/dynatrace.extensions.manager/configurations/custom:cups-ipp/configs)",
+            "markdownSettings": {
+                "horizontalAlignment": "left",
+                "verticalAlignment": "center"
+            }
+        },
+        "5": {
+            "title": "Active jobs",
+            "type": "data",
+            "query": "timeseries j=max(cups.server.jobs.active), by:{cups.server}\n| filter if(exists(cups.server), in(toString(cups.server), array($cups_server)), else: true)\n| fieldsAdd j=arrayLast(j)\n| summarize jobs=sum(j)",
+            "visualization": "singleValue",
+            "visualizationSettings": {
+                "autoSelectVisualization": false,
+                "unitsOverrides": [
+                    {
+                        "identifier": "jobs",
+                        "unitCategory": "unspecified",
+                        "baseUnit": "count",
+                        "displayUnit": null,
+                        "decimals": 0,
+                        "suffix": "",
+                        "delimiter": false,
+                        "cascade": null
+                    }
+                ]
+            },
+            "querySettings": {
+                "maxResultMegaBytes": 1,
+                "maxResultRecords": 1000,
+                "defaultScanLimitGbytes": 500,
+                "enableSampling": false,
+                "defaultSamplingRatio": 10
+            },
+            "davis": {
+                "enabled": false,
+                "davisVisualization": {
+                    "isAvailable": true
+                }
+            }
+        },
+        "6": {
+            "title": "Server response time (ms)",
+            "description": "**Server Response Time Trends**\n\nMonitors average response times across servers. Line chart visualization reveals performance patterns, trends, and anomalies over time, enabling quick identification of degradation or improvements.",
+            "type": "data",
+            "query": "timeseries rt=avg(cups.server.response_time), by:{cups.server}\n| append [ data json: \"[]\" ]\n| filter if(exists(cups.server), in(toString(cups.server), array($cups_server)), else: true)",
+            "visualization": "lineChart",
+            "visualizationSettings": {
+                "autoSelectVisualization": false
+            },
+            "querySettings": {
+                "maxResultMegaBytes": 1,
+                "maxResultRecords": 1000,
+                "defaultScanLimitGbytes": 500,
+                "enableSampling": false,
+                "defaultSamplingRatio": 10
+            },
+            "davis": {
+                "enabled": false,
+                "davisVisualization": {
+                    "isAvailable": true
+                }
+            }
+        },
+        "7": {
+            "title": "Active jobs per server",
+            "description": "**Active Server Jobs Over Time**\n\nMonitors the maximum number of active jobs per server. Line chart visualization tracks job trends across servers, helping identify capacity issues and workload patterns.",
+            "type": "data",
+            "query": "timeseries jobs=max(cups.server.jobs.active), by:{cups.server}\n| append [ data json: \"[]\" ]\n| filter if(exists(cups.server), in(toString(cups.server), array($cups_server)), else: true)",
+            "visualization": "lineChart",
+            "visualizationSettings": {
+                "autoSelectVisualization": false
+            },
+            "querySettings": {
+                "maxResultMegaBytes": 1,
+                "maxResultRecords": 1000,
+                "defaultScanLimitGbytes": 500,
+                "enableSampling": false,
+                "defaultSamplingRatio": 10
+            },
+            "davis": {
+                "enabled": false,
+                "davisVisualization": {
+                    "isAvailable": true
+                }
+            }
+        },
+        "8": {
+            "title": "Jobs by state",
+            "description": "**Printer Job Volume Trends**\n\nMonitors cumulative print jobs across servers and printers by job state. Area chart visualization reveals job volume patterns and state distribution over time, enabling quick identification of processing bottlenecks or anomalies.",
+            "type": "data",
+            "query": "timeseries jobs=sum(cups.printer.jobs), by:{cups.server,cups.printer,cups.job_state}\n| filter if(exists(cups.server), in(toString(cups.server), array($cups_server)), else: true)",
+            "visualization": "areaChart",
+            "visualizationSettings": {
+                "autoSelectVisualization": false
+            },
+            "querySettings": {
+                "maxResultMegaBytes": 1,
+                "maxResultRecords": 1000,
+                "defaultScanLimitGbytes": 500,
+                "enableSampling": false,
+                "defaultSamplingRatio": 10
+            },
+            "davis": {
+                "enabled": false,
+                "davisVisualization": {
+                    "isAvailable": true
+                }
+            }
+        },
+        "9": {
+            "title": "Oldest pending job age (s)",
+            "description": "Tracks the maximum age of pending print jobs per printer over time. Line chart reveals trends and identifies printers with growing job backlogs that may need attention.",
+            "type": "data",
+            "query": "timeseries age=max(cups.printer.oldest_pending_job_age), by:{cups.server,cups.printer}\n| append [ data json: \"[]\" ]\n| filter if(exists(cups.server), in(toString(cups.server), array($cups_server)), else: true)",
+            "visualization": "lineChart",
+            "visualizationSettings": {
+                "autoSelectVisualization": false
+            },
+            "querySettings": {
+                "maxResultMegaBytes": 1,
+                "maxResultRecords": 1000,
+                "defaultScanLimitGbytes": 500,
+                "enableSampling": false,
+                "defaultSamplingRatio": 10
+            },
+            "davis": {
+                "enabled": false,
+                "davisVisualization": {
+                    "isAvailable": true
+                }
+            }
+        },
+        "11": {
+            "title": "Supply (marker) levels (%)",
+            "description": "Tracks printer marker levels over time across servers and printers. Line chart visualization reveals trends and depletion rates, helping predict maintenance needs before supplies run out.",
+            "type": "data",
+            "query": "timeseries level=min(cups.printer.marker_level), by:{cups.server,cups.printer,cups.marker}\n| append [ data json: \"[]\" ]\n| filter if(exists(cups.server), in(toString(cups.server), array($cups_server)), else: true)",
+            "visualization": "lineChart",
+            "visualizationSettings": {
+                "autoSelectVisualization": false,
+                "chartSettings": {
+                    "xAxisScaling": "analyzedTimeframe",
+                    "pointsDisplay": "never"
+                }
+            },
+            "querySettings": {
+                "maxResultMegaBytes": 1,
+                "maxResultRecords": 1000,
+                "defaultScanLimitGbytes": 500,
+                "enableSampling": false,
+                "defaultSamplingRatio": 10
+            },
+            "davis": {
+                "enabled": false,
+                "davisVisualization": {
+                    "isAvailable": true
+                }
+            }
+        },
+        "a6c28fb4-8288-4e7c-801e-838af46389d8": {
+            "title": "CUPS Print Servers",
+            "description": "Monitors CUPS server availability over time in a table format. Displays uptime status and linked server details for quick health assessment and drill-down investigation of printing infrastructure.",
+            "type": "data",
+            "query": "timeseries up=min(cups.server.up), by:{dt.smartscape.cups_server,cups.server}\n//| append [ data json: \"[]\" ]\n| filter if(exists(cups.server), in(toString(cups.server), array($cups_server)), else: true)\n| filter isNotNull(dt.smartscape.cups_server)\n| fieldsAdd status=arrayLast(up)\n| fieldsAdd reachable=if(status==1,true,else:false)\n| fieldsAdd server=concat(\"[\",cups.server,\"](/ui/apps/dynatrace.infraops/smartscape/Network/custom:cups-ipp/EXT_CUPS_SERVER-inventory?perspective=health&detailsId=\",dt.smartscape.cups_server,\"&sidebarOpen=false)\")",
+            "visualization": "table",
+            "visualizationSettings": {
+                "autoSelectVisualization": false,
+                "unitsOverrides": [
+                    {
+                        "identifier": "s",
+                        "unitCategory": "unspecified",
+                        "baseUnit": "none",
+                        "displayUnit": null,
+                        "decimals": null,
+                        "suffix": "",
+                        "delimiter": false,
+                        "cascade": null
+                    }
+                ],
+                "coloring": {
+                    "colorRules": [
+                        {
+                            "colorMode": "single-color",
+                            "color": "var(--dt-colors-charts-apdex-unacceptable-default, #d40036)",
+                            "field": "reachable",
+                            "value": false,
+                            "comparator": "=",
+                            "metadata": {
+                                "fields": [
+                                    "reachable"
+                                ],
+                                "applyTo": "cell"
+                            }
+                        },
+                        {
+                            "colorMode": "single-color",
+                            "color": "var(--dt-colors-charts-apdex-good-default, #007048)",
+                            "field": "reachable",
+                            "value": true,
+                            "comparator": "=",
+                            "metadata": {
+                                "fields": [
+                                    "reachable"
+                                ],
+                                "applyTo": "cell"
+                            }
+                        }
+                    ]
+                },
+                "table": {
+                    "hideColumnsForLargeResults": false,
+                    "hiddenColumns": [
+                        [
+                            "timeframe",
+                            "start"
+                        ],
+                        [
+                            "timeframe",
+                            "end"
+                        ],
+                        [
+                            "interval"
+                        ],
+                        [
+                            "dt.smartscape.cups_server"
+                        ],
+                        [
+                            "cups.server"
+                        ],
+                        [
+                            "status"
+                        ]
+                    ],
+                    "columnWidths": {
+                        "[\"up\"]": 628
+                    },
+                    "columnOrder": [
+                        "[\"timeframe\",\"start\"]",
+                        "[\"timeframe\",\"end\"]",
+                        "[\"interval\"]",
+                        "[\"dt.smartscape.cups_server\"]",
+                        "[\"cups.server\"]",
+                        "[\"server\"]",
+                        "[\"status\"]",
+                        "[\"reachable\"]",
+                        "[\"up\"]"
+                    ],
+                    "sortBy": [
+                        {
+                            "columnId": "[\"dt.smartscape.cups_server\"]",
+                            "direction": "ascending"
+                        }
+                    ],
+                    "columnTypeOverrides": [
+                        {
+                            "fields": [
+                                "server"
+                            ],
+                            "value": "markdown",
+                            "disableRemoval": false
+                        },
+                        {
+                            "fields": [
+                                "up"
+                            ],
+                            "value": "sparkline",
+                            "disableRemoval": false
+                        }
+                    ]
+                }
+            },
+            "querySettings": {
+                "maxResultMegaBytes": 1,
+                "maxResultRecords": 1000,
+                "defaultScanLimitGbytes": 500,
+                "enableSampling": false,
+                "defaultSamplingRatio": 10
+            },
+            "davis": {
+                "enabled": false,
+                "davisVisualization": {
+                    "isAvailable": true
+                }
+            }
+        },
+        "c8781239-a087-40ce-a5ac-085b8209536e": {
+            "title": "",
+            "description": "**CUPS Printer Network Topology**\n\nVisualizes the network relationships and dependencies between CUPS print servers and connected printers, enabling quick identification of server connections and potential bottlenecks in your printing infrastructure.",
+            "type": "data",
+            "query": "smartscapeNodes \"EXT_CUPS_PRINTER\"\n| append [ data json: \"[]\" ]\n| filter if(exists(cups.server), in(toString(cups.server), array($cups_server)), else: true)",
+            "visualization": "nodeGraph",
+            "visualizationSettings": {
+                "autoSelectVisualization": false,
+                "unitsOverrides": [],
+                "coloring": {
+                    "colorRules": [
+                        {
+                            "colorMode": "single-color",
+                            "color": "var(--dt-colors-charts-loglevel-debug-default, #8e5fff)",
+                            "field": "cups.server",
+                            "value": "",
+                            "comparator": "= *value*"
+                        },
+                        {
+                            "colorMode": "single-color",
+                            "color": "var(--dt-colors-charts-loglevel-info-default, #0057bf)",
+                            "field": "cups.printer",
+                            "value": "",
+                            "comparator": "= *value*"
+                        }
+                    ]
+                },
+                "nodeGraph": {
+                    "edgeDirectionIndicator": "start",
+                    "edgeThickness": 3
+                },
+                "dataMapping": {
+                    "sourceNode": "cups.printer",
+                    "targetNode": "cups.server",
+                    "sourceLabel": "cups.printer",
+                    "targetLabel": "cups.server",
+                    "groupByField": "cups.server"
+                }
+            },
+            "querySettings": {
+                "maxResultMegaBytes": 1,
+                "maxResultRecords": 1000,
+                "defaultScanLimitGbytes": 500,
+                "enableSampling": false,
+                "defaultSamplingRatio": 10
+            },
+            "davis": {
+                "enabled": false,
+                "davisVisualization": {
+                    "isAvailable": true
+                }
+            }
+        },
+        "9d58dadf-4860-40d4-9df7-a8ebc2304256": {
+            "title": "",
+            "description": "Monitors CUPS printer infrastructure and their server assignments. Table visualization displays detailed printer records, server relationships, and configuration data for quick review and troubleshooting of printer connectivity issues.",
+            "type": "data",
+            "query": "smartscapeNodes \"EXT_CUPS_PRINTER\"\n| append [ data json: \"[]\" ]\n| filter if(exists(cups.server), in(toString(cups.server), array($cups_server)), else: true)",
+            "visualization": "table",
+            "visualizationSettings": {
+                "autoSelectVisualization": false,
+                "unitsOverrides": [],
+                "table": {
+                    "hideColumnsForLargeResults": false,
+                    "hiddenColumns": [
+                        [
+                            "id"
+                        ],
+                        [
+                            "lifetime",
+                            "start"
+                        ],
+                        [
+                            "lifetime",
+                            "end"
+                        ],
+                        [
+                            "type"
+                        ],
+                        [
+                            "dt.security_context"
+                        ],
+                        [
+                            "name"
+                        ],
+                        [
+                            "cups.printer"
+                        ],
+                        [
+                            "cups.server"
+                        ]
+                    ],
+                    "columnOrder": [
+                        "[\"id\"]",
+                        "[\"lifetime\",\"start\"]",
+                        "[\"lifetime\",\"end\"]",
+                        "[\"type\"]",
+                        "[\"name\"]",
+                        "[\"dt.security_context\"]",
+                        "[\"cups.printer\"]",
+                        "[\"cups_printer_name\"]",
+                        "[\"cups_server_name\"]",
+                        "[\"ipp.printer.printer-uuid\"]",
+                        "[\"ipp.printer.printer-uri-supported\"]",
+                        "[\"ipp.printer.color-supported\"]",
+                        "[\"ipp.printer.print-color-mode-supported\"]",
+                        "[\"ipp.printer.printer-location\"]",
+                        "[\"ipp.printer.sides-supported\"]",
+                        "[\"ipp.printer.pages-per-minute\"]",
+                        "[\"ipp.printer.media-default\"]",
+                        "[\"ipp.printer.document-format-supported\"]",
+                        "[\"ipp.printer.printer-info\"]",
+                        "[\"ipp.printer.printer-type\"]",
+                        "[\"cups.server\"]",
+                        "[\"ipp.printer.printer-device-id\"]",
+                        "[\"ipp.printer.media-supported\"]",
+                        "[\"ipp.printer.ipp-versions-supported\"]",
+                        "[\"ipp.printer.printer-make-and-model\"]",
+                        "[\"ipp.printer.printer-resolution-default\"]",
+                        "[\"ipp.printer.printer-more-info\"]",
+                        "[\"ipp.printer.ipp-features-supported\"]",
+                        "[\"ipp.printer.printer-error-policy\"]",
+                        "[\"ipp.printer.pages-per-minute-color\"]",
+                        "[\"ipp.printer.printer-is-shared\"]",
+                        "[\"ipp.printer.printer-organization\"]",
+                        "[\"ipp.printer.printer-geo-location\"]"
+                    ]
+                }
+            },
+            "querySettings": {
+                "maxResultMegaBytes": 1,
+                "maxResultRecords": 1000,
+                "defaultScanLimitGbytes": 500,
+                "enableSampling": false,
+                "defaultSamplingRatio": 10
+            },
+            "davis": {
+                "enabled": false,
+                "davisVisualization": {
+                    "isAvailable": true
+                }
+            }
+        },
+        "3f1b7c52-6d0e-4a9b-8c21-5e7a90d4b6f3": {
+            "title": "Printer locations",
+            "description": "Shows printers on a map using the latitude and longitude reported by the printer-geo-location IPP attribute. Printers without valid coordinates are not displayed.",
+            "type": "data",
+            "query": "smartscapeNodes \"EXT_CUPS_PRINTER\"\n| append [ data json: \"[]\" ]\n| filter if(exists(cups.server), in(toString(cups.server), array($cups_server)), else: true)\n| filter isNotNull(`ipp.printer.geo.latitude`) and isNotNull(`ipp.printer.geo.longitude`)\n| fieldsAdd latitude=toDouble(`ipp.printer.geo.latitude`), longitude=toDouble(`ipp.printer.geo.longitude`)\n| filter isNotNull(latitude) and isNotNull(longitude)\n| fields printer=cups.printer, server=cups.server, location=`ipp.printer.printer-location`, latitude, longitude",
+            "visualization": "dotMap",
+            "visualizationSettings": {
+                "autoSelectVisualization": false
+            },
+            "querySettings": {
+                "maxResultMegaBytes": 1,
+                "maxResultRecords": 1000,
+                "defaultScanLimitGbytes": 500,
+                "enableSampling": false,
+                "defaultSamplingRatio": 10
+            },
+            "davis": {
+                "enabled": false,
+                "davisVisualization": {
+                    "isAvailable": true
+                }
+            }
+        },
+        "9a1cd1be-7631-48b0-ba7c-c6afe3f9942f": {
+            "title": "Printers",
+            "type": "data",
+            "query": "timeseries state=max(cups.printer.state), stopped=max(cups.printer.stopped), accepting=min(cups.printer.accepting_jobs), queued=max(cups.printer.queued_jobs), errors=max(cups.printer.errors), warnings=max(cups.printer.warnings), by:{cups.server,cups.printer,dt.smartscape.cups_printer}\n| filter if(exists(cups.server), in(toString(cups.server), array($cups_server)), else: true)\n| filter isNotNull(dt.smartscape.cups_printer)\n| fieldsAdd state=arrayLast(state), stopped=arrayLast(stopped), accepting=arrayLast(accepting), queued=arrayLast(queued), errors=arrayLast(errors), warnings=arrayLast(warnings)\n| fieldsAdd running=if(stopped==1,false,else:true)\n| fieldsAdd printer=concat(\"[\",cups.printer,\"](/ui/apps/dynatrace.infraops/smartscape/Network/custom:cups-ipp/EXT_CUPS_PRINTER-inventory?perspective=health&detailsId=\",dt.smartscape.cups_printer,\"&sidebarOpen=false)\")\n| fieldsAdd the_state=lookup([\n\n    data record(state = 3, display = \"idle\"),\n         record(state = 4, display = \"processing\"),\n         record(state = 5, display = \"stopped\")\n    ],\n    lookupField:state)\n| fieldsFlatten the_state\n| fieldsRename status=the_state.display\n| sort running asc, errors desc, queued desc\n",
+            "visualization": "table",
+            "visualizationSettings": {
+                "autoSelectVisualization": false,
+                "unitsOverrides": [
+                    {
+                        "identifier": "accepting",
+                        "unitCategory": "unspecified",
+                        "baseUnit": "count",
+                        "displayUnit": null,
+                        "decimals": 0,
+                        "suffix": "",
+                        "delimiter": false,
+                        "cascade": null
+                    },
+                    {
+                        "identifier": "queued",
+                        "unitCategory": "unspecified",
+                        "baseUnit": "count",
+                        "displayUnit": null,
+                        "decimals": 0,
+                        "suffix": "",
+                        "delimiter": false,
+                        "cascade": null
+                    },
+                    {
+                        "identifier": "errors",
+                        "unitCategory": "unspecified",
+                        "baseUnit": "count",
+                        "displayUnit": null,
+                        "decimals": 0,
+                        "suffix": "",
+                        "delimiter": false,
+                        "cascade": null
+                    },
+                    {
+                        "identifier": "warnings",
+                        "unitCategory": "unspecified",
+                        "baseUnit": "count",
+                        "displayUnit": null,
+                        "decimals": 0,
+                        "suffix": "",
+                        "delimiter": false,
+                        "cascade": null
+                    },
+                    {
+                        "identifier": "state",
+                        "unitCategory": "unspecified",
+                        "baseUnit": "count",
+                        "displayUnit": null,
+                        "decimals": 0,
+                        "suffix": "",
+                        "delimiter": false,
+                        "cascade": null
+                    }
+                ],
+                "coloring": {
+                    "colorRules": [
+                        {
+                            "colorMode": "single-color",
+                            "color": "var(--dt-colors-charts-apdex-good-default, #007048)",
+                            "field": "running",
+                            "value": true,
+                            "comparator": "=",
+                            "metadata": {
+                                "fields": [
+                                    "running"
+                                ],
+                                "applyTo": "cell"
+                            }
+                        },
+                        {
+                            "colorMode": "single-color",
+                            "color": "var(--dt-colors-charts-apdex-unacceptable-default, #d40036)",
+                            "field": "running",
+                            "value": false,
+                            "comparator": "=",
+                            "metadata": {
+                                "fields": [
+                                    "running"
+                                ],
+                                "applyTo": "cell"
+                            }
+                        },
+                        {
+                            "colorMode": "single-color",
+                            "color": "var(--dt-colors-charts-apdex-unacceptable-default, #d40036)",
+                            "comparator": "≥",
+                            "field": "errors",
+                            "value": 1,
+                            "metadata": {
+                                "fields": [
+                                    "errors"
+                                ],
+                                "applyTo": "cell"
+                            }
+                        },
+                        {
+                            "colorMode": "single-color",
+                            "color": "var(--dt-colors-charts-apdex-poor-default, #d55d00)",
+                            "comparator": "≥",
+                            "field": "warnings",
+                            "value": 1,
+                            "metadata": {
+                                "fields": [
+                                    "warnings"
+                                ],
+                                "applyTo": "cell"
+                            }
+                        },
+                        {
+                            "colorMode": "single-color",
+                            "color": "var(--dt-colors-charts-apdex-fair-default, #d7b43b)",
+                            "comparator": "≥",
+                            "field": "queued",
+                            "value": 1,
+                            "metadata": {
+                                "fields": [
+                                    "queued"
+                                ],
+                                "applyTo": "cell"
+                            }
+                        }
+                    ]
+                },
+                "table": {
+                    "columnOrder": [
+                        "[\"timeframe\",\"start\"]",
+                        "[\"timeframe\",\"end\"]",
+                        "[\"interval\"]",
+                        "[\"printer\"]",
+                        "[\"running\"]",
+                        "[\"status\"]",
+                        "[\"cups.server\"]",
+                        "[\"cups.printer\"]",
+                        "[\"dt.smartscape.cups_printer\"]",
+                        "[\"state\"]",
+                        "[\"stopped\"]",
+                        "[\"accepting\"]",
+                        "[\"queued\"]",
+                        "[\"errors\"]",
+                        "[\"warnings\"]",
+                        "[\"the_state\",\"state\"]",
+                        "[\"the_state\",\"display\"]",
+                        "[\"the_state.state\"]"
+                    ],
+                    "columnTypeOverrides": [
+                        {
+                            "fields": [
+                                "printer"
+                            ],
+                            "value": "markdown",
+                            "disableRemoval": false
+                        }
+                    ],
+                    "hiddenColumns": [
+                        [
+                            "server"
+                        ],
+                        [
+                            "timeframe",
+                            "start"
+                        ],
+                        [
+                            "timeframe",
+                            "end"
+                        ],
+                        [
+                            "interval"
+                        ],
+                        [
+                            "cups.printer"
+                        ],
+                        [
+                            "dt.smartscape.cups_printer"
+                        ],
+                        [
+                            "stopped"
+                        ],
+                        [
+                            "the_state",
+                            "state"
+                        ],
+                        [
+                            "the_state",
+                            "display"
+                        ],
+                        [
+                            "the_state.state"
+                        ],
+                        [
+                            "state"
+                        ]
+                    ],
+                    "hideColumnsForLargeResults": false,
+                    "sortBy": [
+                        {
+                            "columnId": "[\"server\"]",
+                            "direction": "descending"
+                        }
+                    ]
+                }
+            },
+            "querySettings": {
+                "maxResultRecords": 1000,
+                "defaultScanLimitGbytes": 500,
+                "maxResultMegaBytes": 1,
+                "defaultSamplingRatio": 10,
+                "enableSampling": false
+            },
+            "davis": {
+                "enabled": false,
+                "davisVisualization": {
+                    "isAvailable": true
+                }
+            }
+        }
+    },
+    "layouts": {
+        "1": {
+            "x": 0,
+            "y": 0,
+            "w": 24,
+            "h": 2
+        },
+        "5": {
+            "x": 21,
+            "y": 2,
+            "w": 3,
+            "h": 4
+        },
+        "6": {
+            "x": 0,
+            "y": 6,
+            "w": 12,
+            "h": 6
+        },
+        "7": {
+            "x": 12,
+            "y": 6,
+            "w": 12,
+            "h": 6
+        },
+        "8": {
+            "x": 0,
+            "y": 12,
+            "w": 12,
+            "h": 6
+        },
+        "9": {
+            "x": 12,
+            "y": 12,
+            "w": 12,
+            "h": 6
+        },
+        "11": {
+            "x": 0,
+            "y": 18,
+            "w": 24,
+            "h": 7
+        },
+        "a6c28fb4-8288-4e7c-801e-838af46389d8": {
+            "x": 0,
+            "y": 2,
+            "w": 12,
+            "h": 4
+        },
+        "3f1b7c52-6d0e-4a9b-8c21-5e7a90d4b6f3": {
+            "x": 0,
+            "y": 25,
+            "w": 24,
+            "h": 10
+        },
+        "9a1cd1be-7631-48b0-ba7c-c6afe3f9942f": {
+            "x": 12,
+            "y": 2,
+            "w": 9,
+            "h": 4
+        }
+    },
+    "settings": {
+        "gridLayout": {
+            "mode": "responsive",
+            "columnsCount": 24
+        }
+    },
+    "annotations": [],
+    "baseQueries": [],
+    "rows": [
+        {
+            "id": "f9729f16-81bc-4ae7-8d10-2f3f604958b5",
+            "title": "Topology",
+            "color": "var(--dt-colors-charts-loglevel-info-default, #0057bf)",
+            "defaultState": "expanded",
+            "layouts": {
+                "c8781239-a087-40ce-a5ac-085b8209536e": {
+                    "x": 0,
+                    "y": 0,
+                    "w": 24,
+                    "h": 16
+                },
+                "9d58dadf-4860-40d4-9df7-a8ebc2304256": {
+                    "x": 0,
+                    "y": 16,
+                    "w": 24,
+                    "h": 8
+                }
+            }
+        }
+    ]
+}

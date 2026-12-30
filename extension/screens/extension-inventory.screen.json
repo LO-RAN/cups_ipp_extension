@@ -1,0 +1,16 @@
+{
+  "version": "1.4.3",
+  "type": "InvExTypeDefinition",
+  "target": {
+    "app": "dynatrace.infraops",
+    "invExType": "network"
+  },
+  "content": {
+    "id": "custom:cups-ipp",
+    "displayName": "CUPS IPP",
+    "content": {
+      "type": "vertical-layout",
+      "items": []
+    }
+  }
+}

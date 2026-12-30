@@ -1,0 +1,15 @@
+{
+  "version": "1.4.3",
+  "type": "InvExTypeDefinition",
+  "target": {
+    "app": "dynatrace.infraops"
+  },
+  "content": {
+    "id": "network",
+    "displayName": "Network",
+    "content": {
+      "type": "vertical-layout",
+      "items": []
+    }
+  }
+}

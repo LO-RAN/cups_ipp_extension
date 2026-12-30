@@ -1,0 +1,11 @@
+{
+  "metadataList": [],
+  "displayName": "CUPS IPP",
+  "sourceType": "extension",
+  "source": "custom:cups-ipp",
+  "enabled": true,
+  "staticRouting": {
+    "pipelineType": "custom",
+    "pipelineId": "extension.cups_ipp-metrics"
+  }
+}
