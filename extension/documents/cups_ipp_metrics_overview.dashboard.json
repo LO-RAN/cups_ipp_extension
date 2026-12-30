@@ -453,7 +453,17 @@
             "query": "smartscapeNodes \"EXT_CUPS_PRINTER\"\n| append [ data json: \"[]\" ]\n| filter if(exists(cups.server), in(toString(cups.server), array($cups_server)), else: true)\n| filter isNotNull(`ipp.printer.geo.latitude`) and isNotNull(`ipp.printer.geo.longitude`)\n| fieldsAdd latitude=toDouble(`ipp.printer.geo.latitude`), longitude=toDouble(`ipp.printer.geo.longitude`)\n| filter isNotNull(latitude) and isNotNull(longitude)\n| fields printer=cups.printer, server=cups.server, location=`ipp.printer.printer-location`, latitude, longitude",
             "visualization": "dotMap",
             "visualizationSettings": {
-                "autoSelectVisualization": false
+                "autoSelectVisualization": false,
+                "icon": {
+                    "icon": "PrintIcon"
+                },
+                "colorModeType": {
+                    "color": "var(--dt-colors-charts-categorical-themed-blue-steel-color-03-default, #2380ff)"
+                },
+                "mapShape": {
+                    "shapeStyle": "icon",
+                    "shapeSize": 48
+                }
             },
             "querySettings": {
                 "maxResultMegaBytes": 1,
