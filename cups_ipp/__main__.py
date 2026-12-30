@@ -5,6 +5,7 @@ from urllib.parse import urlparse
 
 from dynatrace_extension import Extension, Status, StatusValue
 
+from . import mock
 from .attributes import PRINTER_PROPERTIES, SERVER_PROPERTIES
 from .ipp import (
     ALL,
@@ -115,25 +116,31 @@ class ExtensionImpl(Extension):
         port = cfg.get("port") or 631
         label = cfg.get("name") or host
         sdim = {"cups.server": label}
-        client = IppClient(
-            host, port, tls=bool(cfg.get("tls", False)),
-            verify_tls=bool(cfg.get("verify_tls", True)),
-            username=cfg.get("username") or None, password=cfg.get("password") or None,
-            timeout=int(cfg.get("timeout") or 10),
-        )
         t0 = time.monotonic()
-        try:
-            printers = client.get_printers(PRINTER_ATTRS)
-            server_attrs = client.get_server_attributes()
-            jobs = client.get_jobs(JOB_ATTRS, limit=int(cfg.get("max_jobs") or 5000))
-        except IppError as e:
-            self.report_metric("cups.server.up", 0, sdim)
-            raise
+        if cfg.get("mock_data"):
+            printers, server_attrs, jobs = mock.generate(
+                server=str(host), count=int(cfg.get("mock_printers") or 5), seed=label)
+            server_port = port
+        else:
+            client = IppClient(
+                host, port, tls=bool(cfg.get("tls", False)),
+                verify_tls=bool(cfg.get("verify_tls", True)),
+                username=cfg.get("username") or None, password=cfg.get("password") or None,
+                timeout=int(cfg.get("timeout") or 10),
+            )
+            try:
+                printers = client.get_printers(PRINTER_ATTRS)
+                server_attrs = client.get_server_attributes()
+                jobs = client.get_jobs(JOB_ATTRS, limit=int(cfg.get("max_jobs") or 5000))
+            except IppError:
+                self.report_metric("cups.server.up", 0, sdim)
+                raise
+            server_port = client.port
         self.report_metric("cups.server.up", 1, sdim)
         server_dims = {
             **info_dimensions(server_attrs, "ipp.server.", SERVER_PROPERTIES),
             "ipp.server.host": str(host),
-            "ipp.server.port": str(client.port),
+            "ipp.server.port": str(server_port),
         }
         self.report_metric("cups.server.info", 1, {**sdim, **server_dims})
         self.report_metric("cups.server.response_time", (time.monotonic() - t0) * 1000, sdim)
