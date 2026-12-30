@@ -14,7 +14,11 @@ The configuration holds a list of 1 to 100 servers. For each server you set:
 - TLS and certificate verification (enabled by default);
 - the username and password (stored as a secret);
 - the timeout (10 s by default, from 1 to 120 s);
-- the maximum number of jobs read per cycle (5,000 by default, up to 100,000).
+- the maximum number of jobs read per cycle (5,000 by default, up to 100,000);
+- **Mock data** (off by default): generates fake printers, jobs and supply levels instead of contacting the server (see below), and the number of mock printers (5 by default, from 1 to 50).
+
+### Mock data
+With the switch on, [mock.py](cups_ipp/mock.py) replaces the IPP queries. Host, port, TLS and credentials are not used to connect, and `cups.server.up` is always 1. The data goes through the normal metric code, so every metric, dimension, topology entity and alert can be tried without a CUPS server. The output is deterministic for a given server name and time: printer attributes stay fixed, state and faults change at most every 5 minutes (some printers stop, report errors or warnings, or build up a backlog), and supply levels drain slowly.
 
 Feature set: `default`.
 
@@ -64,7 +68,7 @@ All three alerts use a static threshold and fire after 3 violating samples in a 
 - **OpenPipeline**: one source and one pipeline for metrics, which feed Smartscape.
 
 ## Tests
-The tests are in [tests/test_ipp.py](tests/test_ipp.py). To run them from the project root:
+The tests are in [tests/test_ipp.py](tests/test_ipp.py) and [tests/test_mock.py](tests/test_mock.py). To run them from the project root:
 
 ```
 python -m unittest discover -s tests

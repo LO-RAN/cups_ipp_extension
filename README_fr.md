@@ -14,7 +14,11 @@ La configuration contient une liste de 1 à 100 serveurs. Pour chaque serveur, o
 - le TLS et la vérification du certificat (activée par défaut) ;
 - l'identifiant et le mot de passe (stocké comme secret) ;
 - le délai d'attente (10 s par défaut, de 1 à 120 s) ;
-- le nombre maximal de jobs lus par cycle (5 000 par défaut, jusqu'à 100 000).
+- le nombre maximal de jobs lus par cycle (5 000 par défaut, jusqu'à 100 000) ;
+- **Données simulées** (désactivé par défaut) : génère de fausses imprimantes, de faux jobs et de faux niveaux de consommables au lieu d'interroger le serveur (voir ci-dessous), ainsi que le nombre d'imprimantes simulées (5 par défaut, de 1 à 50).
+
+### Données simulées
+Lorsque l'option est activée, [mock.py](cups_ipp/mock.py) remplace les requêtes IPP. L'hôte, le port, le TLS et les identifiants ne servent pas à se connecter, et `cups.server.up` vaut toujours 1. Les données passent par le code de métriques habituel : on peut donc essayer toutes les métriques, dimensions, entités de topologie et alertes sans serveur CUPS. Le résultat est déterministe pour un nom de serveur et un moment donnés : les attributs des imprimantes restent fixes, l'état et les pannes changent au plus toutes les 5 minutes (certaines imprimantes s'arrêtent, signalent des erreurs ou des avertissements, ou accumulent des jobs en attente) et les consommables baissent lentement.
 
 ## Topologie
 - Deux types d'entités : **serveur CUPS** (`cups:server`) et **imprimante CUPS** (`cups:printer`). Chaque imprimante est rattachée à son serveur par une relation `CHILD_OF`.
@@ -62,7 +66,7 @@ Les trois alertes utilisent un seuil statique et se déclenchent après 3 échan
 - **OpenPipeline** : une source et un pipeline pour les métriques, qui alimentent Smartscape.
 
 ## Tests
-Les tests sont dans [tests/test_ipp.py](tests/test_ipp.py). Pour les lancer, depuis la racine du projet :
+Les tests sont dans [tests/test_ipp.py](tests/test_ipp.py) et [tests/test_mock.py](tests/test_mock.py). Pour les lancer, depuis la racine du projet :
 
 ```
 python -m unittest discover -s tests
