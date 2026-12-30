@@ -54,11 +54,12 @@ Lorsque l'option est activée, [mock.py](cups_ipp/mock.py) remplace les requête
 Les attributs publiés en dimensions viennent d'une liste fixe dans [attributes.py](cups_ipp/attributes.py). Les listes sont jointes par des virgules. Les collections, valeurs binaires et valeurs vides sont écartées, et les valeurs sont tronquées à 200 caractères. Pour respecter la limite OpenPipeline de 32 champs par nœud, les propriétés `printer-dns-sd-name` et `printer-uri-supported` restent dans les dimensions de métriques mais ne sont pas copiées sur le nœud Smartscape ; les deux emplacements d'extraction sont réutilisés pour la latitude et la longitude dérivées. Les listes doivent rester alignées avec `metrics.pipeline.json`, ce que vérifie un test.
 
 ## Alertes prêtes à l'emploi
-Les trois alertes utilisent un seuil statique et se déclenchent après 3 échantillons en infraction sur une fenêtre de 5. Chacune produit un événement rattaché à l'entité concernée (serveur ou imprimante Smartscape) : `AVAILABILITY_EVENT` pour les deux alertes de disponibilité, `RESOURCE_CONTENTION_EVENT` pour la file bloquée.
+Les quatre alertes utilisent un seuil statique et se déclenchent après 3 échantillons en infraction sur une fenêtre de 5. Chacune produit un événement rattaché à l'entité concernée (serveur ou imprimante Smartscape) : `AVAILABILITY_EVENT` pour les deux alertes de disponibilité, `RESOURCE_CONTENTION_EVENT` pour la file bloquée et le niveau d'encre bas.
 
 1. **CUPS printer stopped** (`AVAILABILITY_EVENT`) : `cups.printer.stopped` supérieur à 0.
 2. **CUPS print queue stuck** (`RESOURCE_CONTENTION_EVENT`) : plus ancien job en attente depuis plus de 900 s (15 min).
-3. **CUPS server unreachable** (`AVAILABILITY_EVENT`) : `cups.server.up` inférieur à 1, y compris en cas d'absence de données.
+3. **CUPS printer low on ink** (`RESOURCE_CONTENTION_EVENT`) : `cups.printer.marker_level` inférieur à 10 % pour un consommable (une alerte par `cups.marker`).
+4. **CUPS server unreachable** (`AVAILABILITY_EVENT`) : `cups.server.up` inférieur à 1, y compris en cas d'absence de données.
 
 ## Contenus Dynatrace fournis
 - **Tableaux de bord** : `overview_dashboard.json` et le document « CUPS IPP Metrics Overview ».

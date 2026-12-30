@@ -56,11 +56,12 @@ Feature set: `default`.
 The attributes published as dimensions come from a fixed list in [attributes.py](cups_ipp/attributes.py). Lists are comma-joined. Collections, binary values and empty values are dropped, and values are truncated to 200 characters. To stay within the OpenPipeline limit of 32 fields per node, the `printer-dns-sd-name` and `printer-uri-supported` properties remain in the metric dimensions but are not copied onto the Smartscape node; the two freed extraction slots are reused for the derived latitude and longitude. The lists must stay aligned with `metrics.pipeline.json`, which a test verifies.
 
 ## Out-of-the-box alerts
-All three alerts use a static threshold and fire after 3 violating samples in a window of 5. Each one raises an event attached to the affected Smartscape entity (server or printer): `AVAILABILITY_EVENT` for the two availability alerts and `RESOURCE_CONTENTION_EVENT` for the stuck queue.
+All four alerts use a static threshold and fire after 3 violating samples in a window of 5. Each one raises an event attached to the affected Smartscape entity (server or printer): `AVAILABILITY_EVENT` for the two availability alerts and `RESOURCE_CONTENTION_EVENT` for the stuck queue and low ink.
 
 1. **CUPS printer stopped** (`AVAILABILITY_EVENT`): `cups.printer.stopped` above 0.
 2. **CUPS print queue stuck** (`RESOURCE_CONTENTION_EVENT`): oldest pending job waiting for more than 900 s (15 min).
-3. **CUPS server unreachable** (`AVAILABILITY_EVENT`): `cups.server.up` below 1, including when data is missing.
+3. **CUPS printer low on ink** (`RESOURCE_CONTENTION_EVENT`): `cups.printer.marker_level` below 10% for any marker (one alert per `cups.marker`).
+4. **CUPS server unreachable** (`AVAILABILITY_EVENT`): `cups.server.up` below 1, including when data is missing.
 
 ## Dynatrace content shipped
 - **Dashboards**: `overview_dashboard.json` and the "CUPS IPP Metrics Overview" document.

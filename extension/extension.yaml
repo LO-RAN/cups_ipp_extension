@@ -1,5 +1,5 @@
 name: custom:cups-ipp
-version: 0.0.33
+version: 0.0.35
 minDynatraceVersion: 1.348.0
 author:
   name: laurent.izac@dynatrace.com
@@ -95,6 +95,25 @@ alertTemplates:
       event.type: RESOURCE_CONTENTION_EVENT
       event.name: "CUPS print queue stuck"
       event.description: "Oldest pending job on {dims:cups.printer} ({dims:cups.server}) has waited more than 15 minutes."
+  - title: "CUPS printer low on ink"
+    description: "A marker (ink, toner) level of a CUPS printer is too low."
+    executionSettings:
+      queryOffset: 2
+    analyzer:
+      name: dt.statistics.ui.anomaly_detection.StaticThresholdAnomalyDetectionAnalyzer
+      input:
+        query: 'timeseries level=min(`cups.printer.marker_level`), by:{dt.smartscape.cups_printer, cups.server, cups.printer, cups.marker}'
+        threshold: 10
+        alertCondition: 'BELOW'
+        alertOnMissingData: false
+        violatingSamples: 3
+        slidingWindow: 5
+        dealertingSamples: 3
+    eventTemplate:
+      dt.source_entity: "{dims:dt.smartscape.cups_printer}"
+      event.type: RESOURCE_CONTENTION_EVENT
+      event.name: "CUPS printer low on ink"
+      event.description: "Marker {dims:cups.marker} of printer {dims:cups.printer} on CUPS server {dims:cups.server} is too low."
   - title: "CUPS server unreachable"
     description: "The CUPS IPP endpoint is not answering."
     executionSettings:
