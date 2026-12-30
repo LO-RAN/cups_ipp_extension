@@ -68,6 +68,19 @@ All four alerts use a static threshold and fire after 3 violating samples in a w
 - **Screens** (6): category inventory, extension inventory, server and printer inventories, server and printer detail pages.
 - **OpenPipeline**: one source and one pipeline for metrics, which feed Smartscape.
 
+### Screenshots
+**CUPS servers inventory and server details**
+
+![CUPS servers inventory and server details](screenshots/CUPS-SERVER-inventory.png)
+
+**CUPS printers inventory**
+
+![CUPS printers inventory](screenshots/CUPS-PRINTER-inventory.png)
+
+**CUPS IPP Metrics Overview dashboard**
+
+![CUPS IPP Metrics Overview dashboard](screenshots/dashboard_cups-ipp-metrics-overview.png)
+
 ## Tests
 The tests are in [tests/test_ipp.py](tests/test_ipp.py) and [tests/test_mock.py](tests/test_mock.py). To run them from the project root:
 

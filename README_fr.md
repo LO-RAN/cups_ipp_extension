@@ -66,6 +66,19 @@ Les quatre alertes utilisent un seuil statique et se déclenchent après 3 écha
 - **Écrans** (6) : inventaire par catégorie, inventaire de l'extension, inventaires des serveurs et des imprimantes, pages de détail du serveur et de l'imprimante.
 - **OpenPipeline** : une source et un pipeline pour les métriques, qui alimentent Smartscape.
 
+### Captures d'écran
+**Inventaire des serveurs CUPS et détail d'un serveur**
+
+![Inventaire des serveurs CUPS et détail d'un serveur](screenshots/CUPS-SERVER-inventory.png)
+
+**Inventaire des imprimantes CUPS**
+
+![Inventaire des imprimantes CUPS](screenshots/CUPS-PRINTER-inventory.png)
+
+**Tableau de bord CUPS IPP Metrics Overview**
+
+![Tableau de bord CUPS IPP Metrics Overview](screenshots/dashboard_cups-ipp-metrics-overview.png)
+
 ## Tests
 Les tests sont dans [tests/test_ipp.py](tests/test_ipp.py) et [tests/test_mock.py](tests/test_mock.py). Pour les lancer, depuis la racine du projet :
 
