@@ -1,5 +1,5 @@
 name: custom:cups-ipp
-version: 0.0.35
+version: 0.0.37
 minDynatraceVersion: 1.348.0
 author:
   name: laurent.izac@dynatrace.com

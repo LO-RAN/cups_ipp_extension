@@ -4,16 +4,53 @@ Only the operations needed for monitoring are implemented:
 CUPS-Get-Printers, Get-Printer-Attributes and Get-Jobs.
 """
 import base64
+import logging
 import socket
 import ssl
 import struct
 import urllib.error
 import urllib.request
 
+logger = logging.getLogger(__name__)
+
 # Operation ids (2-byte "operation-id" field of the IPP request header; RFC 8011 / CUPS)
 OP_GET_JOBS = 0x000A
 OP_GET_PRINTER_ATTRIBUTES = 0x000B
 OP_CUPS_GET_PRINTERS = 0x4002  # CUPS vendor extension (0x4000+ range)
+
+_OPERATION_NAMES = {
+    OP_GET_JOBS: "Get-Jobs",
+    OP_GET_PRINTER_ATTRIBUTES: "Get-Printer-Attributes",
+    OP_CUPS_GET_PRINTERS: "CUPS-Get-Printers",
+}
+
+# IPP status codes >= 0x0400 (RFC 8011 section 5.4 and CUPS), used to make errors readable
+_STATUS_NAMES = {
+    0x0400: "client-error-bad-request",
+    0x0401: "client-error-forbidden",
+    0x0402: "client-error-not-authenticated",
+    0x0403: "client-error-not-authorized",
+    0x0404: "client-error-not-possible",
+    0x0405: "client-error-timeout",
+    0x0406: "client-error-not-found",
+    0x0407: "client-error-gone",
+    0x0408: "client-error-request-entity-too-large",
+    0x0409: "client-error-request-value-too-long",
+    0x040A: "client-error-document-format-not-supported",
+    0x040B: "client-error-attributes-or-values-not-supported",
+    0x040C: "client-error-uri-scheme-not-supported",
+    0x040D: "client-error-charset-not-supported",
+    0x040E: "client-error-conflicting-attributes",
+    0x0500: "server-error-internal-error",
+    0x0501: "server-error-operation-not-supported",
+    0x0502: "server-error-service-unavailable",
+    0x0503: "server-error-version-not-supported",
+    0x0504: "server-error-device-error",
+    0x0505: "server-error-temporary-error",
+    0x0506: "server-error-not-accepting-jobs",
+    0x0507: "server-error-busy",
+    0x0508: "server-error-job-canceled",
+}
 
 # Delimiter tags (0x00-0x0F): mark the start of an attribute group, or the end of the message
 TAG_OPERATION = 0x01   # operation-attributes group (charset, language, uri, filters...)
@@ -258,6 +295,52 @@ def as_list(v):
     return v if isinstance(v, list) else [v]
 
 
+def _body_excerpt(e, limit=200):
+    """First characters of an HTTP error body, for diagnostics ('' if unreadable)."""
+    try:
+        text = e.read(limit).decode("utf-8", "replace").strip()
+    except Exception:
+        return ""
+    return f", body: {' '.join(text.split())!r}" if text else ""
+
+
+def _http_hint(code, client):
+    """Short explanation for the HTTP errors that have a usual configuration cause."""
+    if code == 401:
+        return (" (authentication required or rejected: check username and password)"
+                if client._auth else " (authentication required: configure a username and password)")
+    if code == 403:
+        return " (access forbidden: the user may lack permission, or CUPS Allow/Order rules block this client)"
+    if code == 404:
+        return " (path not found: is this a CUPS server?)"
+    if code == 426:
+        return " (the server requires TLS: enable TLS in the configuration)"
+    return ""
+
+
+def _describe_network_error(err, client):
+    """Turn a low-level network exception into a message that says what to check."""
+    kind = type(err).__name__
+    if isinstance(err, ssl.SSLCertVerificationError):
+        return (f"TLS certificate verification failed ({err.verify_message or err}); "
+                f"use a trusted certificate or disable certificate verification")
+    if isinstance(err, ssl.SSLError):
+        return (f"TLS error ({err}); check that the port speaks TLS"
+                if client.tls else f"TLS error ({err})")
+    if isinstance(err, socket.gaierror):
+        return f"host name {client.host!r} cannot be resolved ({err.strerror or err})"
+    if isinstance(err, (socket.timeout, TimeoutError)):
+        return f"timed out after {client.timeout}s (host unreachable, firewall, or server too slow)"
+    if isinstance(err, ConnectionRefusedError):
+        return f"connection refused on port {client.port} (is CUPS running and listening there?)"
+    if isinstance(err, ConnectionResetError):
+        return ("connection reset by the server"
+                + ("" if client.tls else " (it may require TLS: try enabling TLS)"))
+    if isinstance(err, OSError):
+        return f"{kind} [errno {err.errno}]: {err.strerror or err}"
+    return f"{kind}: {err}"
+
+
 class IppClient:
     """IPP over HTTP(S) client; one instance per CUPS server.
 
@@ -316,6 +399,8 @@ class IppClient:
                 IPP status code of 0x0400 or higher.
         """
         self._rid += 1
+        opname = _OPERATION_NAMES.get(operation, f"operation 0x{operation:04x}")
+        where = f"{opname} on {self.base} (timeout {self.timeout}s{', Basic auth' if self._auth else ''})"
         body = build_request(operation, uri, requested, extra, self._rid)
         # IPP is carried as an HTTP POST to the server root with this content type
         req = urllib.request.Request(self.base, data=body, method="POST")
@@ -326,13 +411,28 @@ class IppClient:
             with urllib.request.urlopen(req, timeout=self.timeout, context=self._ctx) as r:
                 data = r.read()
         except urllib.error.HTTPError as e:   # must precede URLError (it is a subclass)
-            raise IppError(f"HTTP {e.code} {e.reason}") from e
-        except (urllib.error.URLError, socket.timeout, OSError) as e:
-            raise IppError(f"connection failed: {e}") from e
-        status, groups = parse_response(data)
+            raise IppError(f"{where}: HTTP {e.code} {e.reason}{_http_hint(e.code, self)}"
+                           f"{_body_excerpt(e)}") from e
+        except urllib.error.URLError as e:
+            raise IppError(f"{where}: {_describe_network_error(e.reason, self)}") from e
+        except (socket.timeout, OSError) as e:
+            raise IppError(f"{where}: {_describe_network_error(e, self)}") from e
+        try:
+            status, groups = parse_response(data)
+        except IppError as e:
+            raise IppError(f"{where}: invalid IPP response ({len(data)} bytes, "
+                           f"starts with {data[:16]!r}): {e}") from e
+        except (struct.error, UnicodeDecodeError, IndexError, KeyError) as e:
+            raise IppError(f"{where}: malformed IPP response ({len(data)} bytes, "
+                           f"starts with {data[:16]!r}): {type(e).__name__}: {e}. "
+                           f"The endpoint may not be an IPP server (check host, port and TLS setting)") from e
         # IPP status: 0x0000-0x00FF success, 0x0400+ client/server errors
         if status >= 0x0400:
-            raise IppError(f"IPP status 0x{status:04x}")
+            name = _STATUS_NAMES.get(status, "unknown status")
+            message = next((g["status-message"] for g in groups
+                            if g.get("_group") == TAG_OPERATION and g.get("status-message")), None)
+            raise IppError(f"{where}: IPP status 0x{status:04x} ({name})"
+                           f"{f', server message: {message}' if message else ''}")
         return groups
 
     # -- high level helpers -------------------------------------------------
@@ -360,7 +460,8 @@ class IppClient:
         """
         try:
             groups = self.request(OP_GET_PRINTER_ATTRIBUTES, uri=self.ipp_base, requested=[ALL])
-        except IppError:
+        except IppError as e:
+            logger.debug("Server attributes unavailable, continuing without them: %s", e)
             return {}
         # Flatten the supported and "unsupported" groups into one dict,
         # skipping our internal '_group' marker.

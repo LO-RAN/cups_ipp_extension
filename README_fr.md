@@ -1,4 +1,4 @@
-# Extension Dynatrace « CUPS IPP » (`custom:cups-ipp`, v0.0.27)
+# Extension Dynatrace « CUPS IPP » (`custom:cups-ipp`, v0.0.35)
 
 ## Objectif
 L'extension supervise des **serveurs d'impression CUPS**, par exemple sous Solaris. Elle les interroge via le protocole **IPP**. Elle est écrite en Python (≥ 3.10) avec le SDK Dynatrace Extensions 2.0. Elle fonctionne en mode **local** (OneAgent) ou **distant** (ActiveGate), et demande Dynatrace 1.348.0 ou plus.
@@ -54,15 +54,18 @@ Lorsque l'option est activée, [mock.py](cups_ipp/mock.py) remplace les requête
 Les attributs publiés en dimensions viennent d'une liste fixe dans [attributes.py](cups_ipp/attributes.py). Les listes sont jointes par des virgules. Les collections, valeurs binaires et valeurs vides sont écartées, et les valeurs sont tronquées à 200 caractères. Pour respecter la limite OpenPipeline de 32 champs par nœud, les propriétés `printer-dns-sd-name` et `printer-uri-supported` restent dans les dimensions de métriques mais ne sont pas copiées sur le nœud Smartscape ; les deux emplacements d'extraction sont réutilisés pour la latitude et la longitude dérivées. Les listes doivent rester alignées avec `metrics.pipeline.json`, ce que vérifie un test.
 
 ## Alertes prêtes à l'emploi
-Les quatre alertes utilisent un seuil statique et se déclenchent après 3 échantillons en infraction sur une fenêtre de 5. Chacune produit un événement rattaché à l'entité concernée (serveur ou imprimante Smartscape) : `AVAILABILITY_EVENT` pour les deux alertes de disponibilité, `RESOURCE_CONTENTION_EVENT` pour la file bloquée et le niveau d'encre bas.
+Les quatre alertes existent sous deux formes, une par type de tenant Dynatrace : des règles d'alerte **classiques** (`alerts:` dans [extension.yaml](extension/extension.yaml), fichiers JSON dans [extension/alerts/](extension/alerts/)) et des modèles d'alerte **plateforme** (`alertTemplates:`, une requête DQL avec un détecteur d'anomalies). Les deux utilisent les mêmes métriques, seuils et libellés. Les quatre alertes utilisent un seuil statique et se déclenchent après 3 échantillons en infraction sur une fenêtre de 5. Chacune produit un événement rattaché à l'entité concernée (serveur ou imprimante Smartscape) : `AVAILABILITY_EVENT` pour les deux alertes de disponibilité, `RESOURCE_CONTENTION_EVENT` pour la file bloquée et le niveau d'encre bas.
 
 1. **CUPS printer stopped** (`AVAILABILITY_EVENT`) : `cups.printer.stopped` supérieur à 0.
 2. **CUPS print queue stuck** (`RESOURCE_CONTENTION_EVENT`) : plus ancien job en attente depuis plus de 900 s (15 min).
 3. **CUPS printer low on ink** (`RESOURCE_CONTENTION_EVENT`) : `cups.printer.marker_level` inférieur à 10 % pour un consommable (une alerte par `cups.marker`).
 4. **CUPS server unreachable** (`AVAILABILITY_EVENT`) : `cups.server.up` inférieur à 1, y compris en cas d'absence de données.
 
+Les règles classiques sont `printer-stopped.json`, `print-queue-stuck.json`, `printer-low-ink.json` et `server-unreachable.json`. Elles utilisent les sévérités `AVAILABILITY` et `RESOURCE_CONTENTION` et sont rattachées à l'entité `dt.entity.cups:printer` ou `dt.entity.cups:server`. Leurs unités sont `UNSPECIFIED` (arrêt, disponibilité), `SECOND` (âge de la file) et `PERCENT` (niveau de consommable). Tout changement de seuil doit être fait dans les deux formes.
+
 ## Contenus Dynatrace fournis
-- **Tableaux de bord** : `overview_dashboard.json` et le document « CUPS IPP Metrics Overview ».
+- **Tableaux de bord** : le tableau de bord classique `overview_dashboard.json` et le document plateforme « CUPS IPP Metrics Overview ». Le tableau de bord classique reprend la structure du document (compteurs et jobs actifs, une section serveur, une section imprimante avec le tableau des imprimantes, les jobs par état, l'âge du plus ancien job et les niveaux de consommables). Il n'a ni graphe de topologie, ni carte des imprimantes, ni variables, ni liens, ni coloration des états, qui demandent DQL et Smartscape.
+- **Alertes** : 4 règles d'alerte classiques et 4 modèles d'alerte plateforme (voir ci-dessus).
 - **Écrans** (6) : inventaire par catégorie, inventaire de l'extension, inventaires des serveurs et des imprimantes, pages de détail du serveur et de l'imprimante.
 - **OpenPipeline** : une source et un pipeline pour les métriques, qui alimentent Smartscape.
 

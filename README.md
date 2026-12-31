@@ -1,4 +1,4 @@
-# CUPS IPP extension for Dynatrace (`custom:cups-ipp`, v0.0.27)
+# CUPS IPP extension for Dynatrace (`custom:cups-ipp`, v0.0.35)
 
 ## Purpose
 The extension monitors **CUPS print servers** (for example on Solaris) by querying them over **IPP**. It is written in Python (≥ 3.10) with the Dynatrace Extensions 2.0 SDK. It runs in **local** (OneAgent) or **remote** (ActiveGate) mode and requires Dynatrace 1.348.0 or later.
@@ -56,15 +56,18 @@ Feature set: `default`.
 The attributes published as dimensions come from a fixed list in [attributes.py](cups_ipp/attributes.py). Lists are comma-joined. Collections, binary values and empty values are dropped, and values are truncated to 200 characters. To stay within the OpenPipeline limit of 32 fields per node, the `printer-dns-sd-name` and `printer-uri-supported` properties remain in the metric dimensions but are not copied onto the Smartscape node; the two freed extraction slots are reused for the derived latitude and longitude. The lists must stay aligned with `metrics.pipeline.json`, which a test verifies.
 
 ## Out-of-the-box alerts
-All four alerts use a static threshold and fire after 3 violating samples in a window of 5. Each one raises an event attached to the affected Smartscape entity (server or printer): `AVAILABILITY_EVENT` for the two availability alerts and `RESOURCE_CONTENTION_EVENT` for the stuck queue and low ink.
+The four alerts exist in two forms, one for each kind of Dynatrace tenant: **classic** alert rules (`alerts:` in [extension.yaml](extension/extension.yaml), JSON files in [extension/alerts/](extension/alerts/)) and **platform** alert templates (`alertTemplates:`, a DQL query with an anomaly detector). Both use the same metrics, thresholds and wording. All four alerts use a static threshold and fire after 3 violating samples in a window of 5. Each one raises an event attached to the affected Smartscape entity (server or printer): `AVAILABILITY_EVENT` for the two availability alerts and `RESOURCE_CONTENTION_EVENT` for the stuck queue and low ink.
 
 1. **CUPS printer stopped** (`AVAILABILITY_EVENT`): `cups.printer.stopped` above 0.
 2. **CUPS print queue stuck** (`RESOURCE_CONTENTION_EVENT`): oldest pending job waiting for more than 900 s (15 min).
 3. **CUPS printer low on ink** (`RESOURCE_CONTENTION_EVENT`): `cups.printer.marker_level` below 10% for any marker (one alert per `cups.marker`).
 4. **CUPS server unreachable** (`AVAILABILITY_EVENT`): `cups.server.up` below 1, including when data is missing.
 
+The classic rules are `printer-stopped.json`, `print-queue-stuck.json`, `printer-low-ink.json` and `server-unreachable.json`. They use the severities `AVAILABILITY` and `RESOURCE_CONTENTION` and are attached to the `dt.entity.cups:printer` or `dt.entity.cups:server` entity. Their units are `UNSPECIFIED` (stopped, up), `SECOND` (queue age) and `PERCENT` (marker level). A change to a threshold must be made in both forms.
+
 ## Dynatrace content shipped
-- **Dashboards**: `overview_dashboard.json` and the "CUPS IPP Metrics Overview" document.
+- **Dashboards**: the classic `overview_dashboard.json` and the platform "CUPS IPP Metrics Overview" document. The classic dashboard follows the structure of the document (counts and active jobs, a server section, a printer section with the printers table, jobs by state, oldest job age and supply levels). It has no topology graph, printer map, variables, links or status coloring, which need DQL and Smartscape.
+- **Alerts**: 4 classic alert rules and 4 platform alert templates (see above).
 - **Screens** (6): category inventory, extension inventory, server and printer inventories, server and printer detail pages.
 - **OpenPipeline**: one source and one pipeline for metrics, which feed Smartscape.
 

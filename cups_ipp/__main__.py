@@ -90,6 +90,27 @@ def printer_geo_dimensions(attrs):
     }
 
 
+def _describe_failure(e):
+    """One-line description of a polling failure, with the exception type and its cause chain."""
+    parts = [str(e) or type(e).__name__]
+    if not isinstance(e, IppError):
+        parts[0] = f"{type(e).__name__}: {parts[0]} (unexpected error, see the extension log for the traceback)"
+    # IppError messages already embed their cause; only unexpected errors need the chain
+    cause = None if isinstance(e, IppError) else e.__cause__
+    while cause is not None and len(parts) < 4:
+        text = f"{type(cause).__name__}: {cause}"
+        if text not in parts[0]:
+            parts.append(text)
+        cause = cause.__cause__
+    return " <- caused by ".join(parts)
+
+
+def _join_failures(failed, limit=1000):
+    """Join per-server failures for the status message, saying so when it is truncated."""
+    text = "; ".join(failed)
+    return text if len(text) <= limit else text[:limit - 15] + "... [truncated]"
+
+
 class ExtensionImpl(Extension):
     def query(self):
         servers = self.activation_config.get("servers", []) or []
@@ -104,11 +125,14 @@ class ExtensionImpl(Extension):
             try:
                 self._poll(cfg)
             except Exception as e:  # never let one server break the others
-                self.logger.error("Polling %s failed: %s", host, e)
-                failed.append(f"{host}: {e}")
+                detail = _describe_failure(e)
+                # full traceback in the extension log; unexpected (non-IPP) errors are bugs worth a stack
+                self.logger.error("Polling %s failed: %s", host, detail,
+                                  exc_info=not isinstance(e, IppError))
+                failed.append(f"{host}: {detail}")
         if failed and len(failed) == len(servers):
-            return Status(StatusValue.GENERIC_ERROR, "; ".join(failed)[:500])
-        return Status(StatusValue.OK, "; ".join(failed)[:500]) if failed else None
+            return Status(StatusValue.GENERIC_ERROR, _join_failures(failed))
+        return Status(StatusValue.OK, _join_failures(failed)) if failed else None
 
     # ------------------------------------------------------------------
     def _poll(self, cfg):
@@ -128,12 +152,17 @@ class ExtensionImpl(Extension):
                 username=cfg.get("username") or None, password=cfg.get("password") or None,
                 timeout=int(cfg.get("timeout") or 10),
             )
+            stage = "reading printers"
             try:
                 printers = client.get_printers(PRINTER_ATTRS)
+                stage = "reading server attributes"
                 server_attrs = client.get_server_attributes()
+                stage = "reading jobs"
                 jobs = client.get_jobs(JOB_ATTRS, limit=int(cfg.get("max_jobs") or 5000))
-            except IppError:
+            except Exception as e:
                 self.report_metric("cups.server.up", 0, sdim)
+                if isinstance(e, IppError):
+                    raise IppError(f"{stage} failed: {e}") from e
                 raise
             server_port = client.port
         self.report_metric("cups.server.up", 1, sdim)
