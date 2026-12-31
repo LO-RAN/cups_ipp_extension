@@ -1,0 +1,18 @@
+{
+  "metricId": "cups.server.up",
+  "name": "CUPS server unreachable",
+  "description": "CUPS server {dims:cups.server} did not answer IPP requests.",
+  "severity": "AVAILABILITY",
+  "aggregationType": "MIN",
+  "monitoringStrategy": {
+    "type": "STATIC_THRESHOLD",
+    "samples": 5,
+    "violatingSamples": 3,
+    "dealertingSamples": 3,
+    "alertCondition": "BELOW",
+    "alertingOnMissingData": true,
+    "threshold": 1,
+    "unit": "UNSPECIFIED"
+  },
+  "primaryDimensionKey": "dt.entity.cups:server"
+}

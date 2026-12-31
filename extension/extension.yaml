@@ -56,6 +56,12 @@ topology:
         - sourceType: Metrics
           condition: $prefix(cups.printer)
 
+alerts:
+  - path: alerts/printer-stopped.json
+  - path: alerts/print-queue-stuck.json
+  - path: alerts/printer-low-ink.json
+  - path: alerts/server-unreachable.json
+
 alertTemplates:
   - title: "CUPS printer stopped"
     description: "A CUPS printer is in the stopped state (disabled or faulted)."

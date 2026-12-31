@@ -1,0 +1,18 @@
+{
+  "metricId": "cups.printer.marker_level",
+  "name": "CUPS printer low on ink",
+  "description": "Marker {dims:cups.marker} of printer {dims:cups.printer} on CUPS server {dims:cups.server} is too low.",
+  "severity": "RESOURCE_CONTENTION",
+  "aggregationType": "MIN",
+  "monitoringStrategy": {
+    "type": "STATIC_THRESHOLD",
+    "samples": 5,
+    "violatingSamples": 3,
+    "dealertingSamples": 3,
+    "alertCondition": "BELOW",
+    "alertingOnMissingData": false,
+    "threshold": 10,
+    "unit": "PERCENT"
+  },
+  "primaryDimensionKey": "dt.entity.cups:printer"
+}

@@ -1,0 +1,18 @@
+{
+  "metricId": "cups.printer.stopped",
+  "name": "CUPS printer stopped",
+  "description": "Printer {dims:cups.printer} on CUPS server {dims:cups.server} has been stopped for several minutes.",
+  "severity": "AVAILABILITY",
+  "aggregationType": "MAX",
+  "monitoringStrategy": {
+    "type": "STATIC_THRESHOLD",
+    "samples": 5,
+    "violatingSamples": 3,
+    "dealertingSamples": 3,
+    "alertCondition": "ABOVE",
+    "alertingOnMissingData": false,
+    "threshold": 0,
+    "unit": "UNSPECIFIED"
+  },
+  "primaryDimensionKey": "dt.entity.cups:printer"
+}

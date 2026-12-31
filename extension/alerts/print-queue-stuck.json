@@ -1,0 +1,18 @@
+{
+  "metricId": "cups.printer.oldest_pending_job_age",
+  "name": "CUPS print queue stuck",
+  "description": "Oldest pending job on {dims:cups.printer} ({dims:cups.server}) has waited more than 15 minutes.",
+  "severity": "RESOURCE_CONTENTION",
+  "aggregationType": "MAX",
+  "monitoringStrategy": {
+    "type": "STATIC_THRESHOLD",
+    "samples": 5,
+    "violatingSamples": 3,
+    "dealertingSamples": 3,
+    "alertCondition": "ABOVE",
+    "alertingOnMissingData": false,
+    "threshold": 900,
+    "unit": "SECOND"
+  },
+  "primaryDimensionKey": "dt.entity.cups:printer"
+}
